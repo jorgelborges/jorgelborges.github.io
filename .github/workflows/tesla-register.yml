@@ -1,0 +1,15 @@
+name: Tesla partner register
+on: workflow_dispatch
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get partner token and register domain
+        env:
+          TESLA_CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
+        run: |
+          TOKEN=$(curl -s -X POST https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token -H 'Content-Type: application/json' -d "{\"grant_type\":\"client_credentials\",\"client_id\":\"6b75691e-3529-47b4-a1a6-407e0dfd7994\",\"client_secret\":\"$TESLA_CLIENT_SECRET\",\"scope\":\"openid energy_device_data\",\"audience\":\"https://fleet-api.prd.na.vn.cloud.tesla.com\"}" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("access_token",""))')
+          if [ -z "$TOKEN" ]; then echo "No token"; exit 1; fi
+          curl -s -X POST https://fleet-api.prd.na.vn.cloud.tesla.com/api/1/partner_accounts -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"domain":"jorgelborges.github.io"}'
+          echo
+          curl -s https://fleet-api.prd.na.vn.cloud.tesla.com/api/1/partner_accounts/public_key?domain=jorgelborges.github.io -H "Authorization: Bearer $TOKEN"
